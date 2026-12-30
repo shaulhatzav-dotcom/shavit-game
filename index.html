@@ -252,7 +252,7 @@ const PERKS={ // picked up in gold gates, last until the level ends
 // what a boss shot does to the squad besides the soldiers it takes: seconds, words, colour
 const HURTS={ice:[1.5,'קפאתם!','#dff6ff'],bolt:[.9,'התחשמלתם!','#7df0ff'],ink:[1.8,'דיו על המסך!','#c9a6ff'],slime:[1,'נדבקתם!','#a6ff4a'],spit:[.6,'נדבקתם!','#ffe46b'],candy:[1,'נדבקתם!','#ff9ad0'],pie:[1.3,'עוגה בפרצוף!','#fff1c4'],pixel:[.8,'המשחק נתקע!','#8dffc8'],fire:[1.3,'אתם בוערים!','#ffb14a'],bubble:[.5,'הבועה הדפה אתכם!','#bfefff']};
 function afflict(k,x,cost){const h=HURTS[k];if(!h||mode!=='play'||!G.n||G.t<(G.free||0))return;G.st={k,t:h[0],T:h[0],cost,cd:.6};G.free=G.t+h[0]+1.2;say(h[1],G.x,1.1,h[2]);if(k==='bubble')G.tx=clamp(G.tx+(G.x>=x?.5:-.5),-1,1)}
-const VER='3.6';
+const VER='3.7';
 const mobUp=L=>L<2?2.1:L<3?3:L<4?3.4:L<6?3.25:L<13?2.6-(L-6)*.2:Math.max(1.1,1.35-(L-13)*.025); // the first worlds need more, the late ones are already heavy
 const crowdUp=L=>.72; // fewer aliens, the whole horde keeps its strength
 function build(L){ // a tight chain: gate, horde, obstacle, gate... e is the squad size a decent player has by then
@@ -481,7 +481,8 @@ function finish(win){if(!G.bonus){if(win||failL!==G.L)fails=0;if(!win){failL=G.L
   if(win&&G.bonus)save.bonus=0;
   else if(win){const q=G.n/Math.max(1,G.peak),st=q>=.85?3:q>=.55?2:1,old=save.stars[G.L]|0;G.stars=st; // stars: how much of the biggest squad is still standing
     if(st>old){save.stars[G.L]=st;G.earned+=(st-old)*(4+G.L*2)}
-    if(G.L===save.level){save.level++;save.pick++;if(G.L%5===0)save.bonus=1;sel=0;G.first=1;const h=Object.values(HEROES).find(h=>h.lv===save.level);if(h)G.unlock=h.name}}
+    if(G.L===save.level){save.level++;save.pick++;if(G.L%5===0)save.bonus=1;sel=0;G.first=1;const h=Object.values(HEROES).find(h=>h.lv===save.level);if(h)G.unlock=h.name}
+    else sel=G.L+1<save.level?G.L+1:0}
   save.coins+=G.earned;
   if(!win)sfx.lost();
   if(win){sfx.win();for(const a of G.al){burst(a.x,a.z,KIND[a.ty].c,5);toss('a'+a.ty+(a.ty>6?'_0':''),a.x,a.z,KIND[a.ty].h)}G.al=[];G.zones=[];G.shots=[];G.walls=[];G.pud=[];G.bul=[]}
