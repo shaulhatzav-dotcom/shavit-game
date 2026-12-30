@@ -245,7 +245,7 @@ const PERKD={pierce:'כל כדור עובר דרך כמה חייזרים',ice:'�
 // what a boss shot does to the squad besides the soldiers it takes: seconds, words, colour
 const HURTS={ice:[1.5,'קפאתם! זזים לאט','#dff6ff'],bolt:[.9,'התחשמלתם! אין ירי','#7df0ff'],ink:[1.8,'דיו על המסך!','#c9a6ff'],slime:[1,'נדבקתם! זזים לאט','#a6ff4a'],spit:[.6,'נדבקתם!','#ffe46b'],candy:[1,'דביק! זזים לאט','#ff9ad0'],fire:[1.3,'אתם בוערים!','#ffb14a'],bubble:[.5,'הבועה הדפה אתכם!','#bfefff']};
 function afflict(k,x,cost){const h=HURTS[k];if(!h||mode!=='play'||!G.n||G.t<(G.free||0))return;G.st={k,t:h[0],T:h[0],cost,cd:.6};G.free=G.t+h[0]+1.2;say(h[1],G.x,1.1,h[2]);if(k==='bubble')G.tx=clamp(G.tx+(G.x>=x?.5:-.5),-1,1)}
-const VER='2.1';
+const VER='2.2';
 const mobUp=L=>L<2?2.1:L<3?3:L<4?3.4:L<6?3.8:L<13?2.9-(L-6)*.25:Math.max(1.1,1.35-(L-13)*.025); // the first worlds need more, the late ones are already heavy
 const crowdUp=L=>Math.min(1.8,1.2+L*.075);
 function build(L){ // a tight chain: gate, horde, obstacle, gate... e is the squad size a decent player has by then
@@ -474,9 +474,14 @@ function heroAct(dt){G.flame=Math.max(0,(G.flame||0)-dt);if(G.shot)G.shot.t-=dt;
 const pose=(n,t)=>{const k=n+'_'+(Math.floor(t)&3);return ART[k]?k:n}; // four drawn frames per enemy
 const STEP=[9,6,7,9,5,10,11,9,7,6];
 const sold=t=>{const k=tier();return k&&ART['u'+k+'_0']?pose('u'+k,t*1.5):'hero'+(Math.floor(t)&1)};
+function iced(a){if(a.iced)return a.iced;let m=a.mips[0];for(const c of a.mips)if((c.naturalHeight||c.height)>=200)m=c; // made once per drawing
+  const w=m.naturalWidth||m.width,h=m.naturalHeight||m.height,c=document.createElement('canvas'),x=c.getContext('2d');c.width=w;c.height=h;x.drawImage(m,0,0);
+  x.globalCompositeOperation='source-atop';const q=x.createLinearGradient(0,0,0,h);q.addColorStop(0,'#c4f1ffb0');q.addColorStop(.45,'#4fb9f2a0');q.addColorStop(1,'#2b7fe0b8');x.fillStyle=q;x.fillRect(0,0,w,h);return a.iced=c}
+function shards(x,y,h,f){g.globalAlpha=f; // crystals that hold its feet
+  for(const [dx,t,q] of [[-.4,.3,-.1],[-.2,.2,-.03],[.14,.24,.03],[.38,.34,.1]]){const X=x+dx*h,b=.085*h,T=y-t*h,k=q*h;g.fillStyle='#5cc3f5';g.beginPath();g.moveTo(X-b,y+.03*h);g.lineTo(X+k,T);g.lineTo(X+b,y+.03*h);g.fill();g.fillStyle='#d9f6ff';g.beginPath();g.moveTo(X-b,y+.03*h);g.lineTo(X+k,T);g.lineTo(X-b*.1,y+.03*h);g.fill()}g.globalAlpha=1}
 function put(n,x,z,h,lift=0,o={}){
   const a=ART[n];if(!a)return;const s=S(z)*half,hh=h*s,w=hh*a.w/a.h*(o.sq||1),need=hh*D;let m=a.mips[0];
-  if(o.hit&&a.hit)m=a.hit;else for(const c of a.mips)if((c.naturalHeight||c.height)>=need)m=c;
+  if(o.hit&&a.hit)m=a.hit;else if(o.ice)m=iced(a);else for(const c of a.mips)if((c.naturalHeight||c.height)>=need)m=c;
   const X=PX(x,z),Y=PY(z)-lift*s;if(!o.rot&&!o.flip)return g.drawImage(m,X-w/2,Y-hh,w,hh);
   g.save();g.translate(X,Y);if(o.rot)g.rotate(o.rot);if(o.flip)g.scale(-1,1);g.drawImage(m,-w/2,-hh,w,hh);g.restore()}
 const PIC={rate:'i_rate',pierce:'i_pierce',ice:'i_ice',blast:'i_blast',drone:'drone_0',shield:'i_guard'};
@@ -544,9 +549,9 @@ function draw(){
       else{put('crate',c.x,c.z,.56*k);if(c.hit>0&&G.t%.18<.05){g.globalAlpha=.5;rr(g,x-.28*s,y-.55*s,.56*s,.54*s,.06*s,'#fff');g.globalAlpha=1}}
       if(!c.tnt)word(String(Math.max(1,Math.ceil(c.hp/4))),x,y-.25*s,.17*s,'#fff');if(c.rw)word('+'+c.rw,x,y-.66*s,.17*s,'#8ff0e4')}]);
     for(const a of G.al)items.push([a.z,()=>{const K=KIND[a.ty],hop=Math.abs(Math.sin(G.t*7+a.ph)),lift=a.ty===1?.14+Math.sin(G.t*4+a.ph)*.04:hop*[.09,0,.02,.06,.01,.02,.08,.02,.07,.1][a.ty],hit=a.hit>0;
-      shade(a.x,a.z,a.r);put(a.sm?'mini':a.ty===7&&a.st?'a7_'+(a.st===1?2:G.t*12&1?2:1):a.ty===9?'a9_'+(a.cd>1.6&&a.z<9?2:[0,1,3,1][Math.floor(G.t*6+a.ph)&3]):pose('a'+a.ty,G.t*STEP[a.ty]*(a.ice>0?.12:1)+a.ph*2),a.x,a.z,K.h*(hit?1.3:1.2)*(a.sm?.6:a.big?2.3:1),lift,{hit,sq:a.ty===4||a.ty===8?1+hop*.08:1,rot:a.st===1?.09*Math.sin(G.t*50):[.06,.08,.05,.1,0,.04,.1,.04,.05,.03][a.ty]*Math.sin(G.t*7+a.ph)});
+      shade(a.x,a.z,a.r);put(a.sm?'mini':a.ty===7&&a.st?'a7_'+(a.st===1?2:G.t*12&1?2:1):a.ty===9?'a9_'+(a.cd>1.6&&a.z<9?2:[0,1,3,1][Math.floor(G.t*6+a.ph)&3]):pose('a'+a.ty,G.t*STEP[a.ty]*(a.ice>0?.12:1)+a.ph*2),a.x,a.z,K.h*(hit?1.3:1.2)*(a.sm?.6:a.big?2.3:1),lift,{hit,ice:a.ice>0,sq:a.ty===4||a.ty===8?1+hop*.08:1,rot:a.st===1?.09*Math.sin(G.t*50):[.06,.08,.05,.1,0,.04,.1,.04,.05,.03][a.ty]*Math.sin(G.t*7+a.ph)});
       if(a.ice>0||a.bk){const s=S(a.z)*half,hh=K.h*(a.sm?.6:a.big?2.3:1)*s,X=PX(a.x,a.z),Y=PY(a.z)-lift*s;
-        if(a.ice>0){const w=hh*1.02;g.globalAlpha=.42*Math.min(1,a.ice*3);rr(g,X-w/2,Y-hh*1.12,w,hh*1.16,hh*.16,'#8fdcff');g.globalAlpha=Math.min(1,a.ice*3);g.strokeStyle='#f2fcff';g.lineWidth=Math.max(1.5,hh*.045);g.beginPath();g.roundRect(X-w/2,Y-hh*1.12,w,hh*1.16,hh*.16);g.moveTo(X-w*.3,Y-hh*.98);g.lineTo(X-w*.3,Y-hh*.62);g.stroke();g.globalAlpha=1}
+        if(a.ice>0)shards(X,Y+lift*s,hh,Math.min(1,a.ice*3));
         if(a.bk){const q=hh*(.52+.07*Math.sin(G.t*11+a.ph));el(g,X,Y-hh*1.32,q*.62,q*.62,'#ff3a1a');el(g,X,Y-hh*1.32,q*.52,q*.52,'#ffd23f');pic('i_blast',X,Y-hh*1.32,q)}}
       if(a.heal>0){const s=S(a.z)*half;g.globalAlpha=Math.min(1,a.heal*3);pic('heal',PX(a.x,a.z),PY(a.z)-(K.h+.25-a.heal*.3)*s,.24*s);g.globalAlpha=1}
       if(a.hp<a.m&&[2,5,6,7,9].includes(a.ty))bar(PX(a.x,a.z),PY(a.z)-(K.h*(a.big?2.5:1)+.16)*S(a.z)*half,(a.big?.9:.4)*S(a.z)*half,a.hp/a.m,a.big?10:6,a.big?'#ff8a5c':undefined)}]);
