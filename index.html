@@ -244,7 +244,7 @@ const PERKS={ // picked up in gold gates, last until the level ends
 // what a boss shot does to the squad besides the soldiers it takes: seconds, words, colour
 const HURTS={ice:[1.5,'קפאתם!','#dff6ff'],bolt:[.9,'התחשמלתם!','#7df0ff'],ink:[1.8,'דיו על המסך!','#c9a6ff'],slime:[1,'נדבקתם!','#a6ff4a'],spit:[.6,'נדבקתם!','#ffe46b'],candy:[1,'נדבקתם!','#ff9ad0'],fire:[1.3,'אתם בוערים!','#ffb14a'],bubble:[.5,'הבועה הדפה אתכם!','#bfefff']};
 function afflict(k,x,cost){const h=HURTS[k];if(!h||mode!=='play'||!G.n||G.t<(G.free||0))return;G.st={k,t:h[0],T:h[0],cost,cd:.6};G.free=G.t+h[0]+1.2;say(h[1],G.x,1.1,h[2]);if(k==='bubble')G.tx=clamp(G.tx+(G.x>=x?.5:-.5),-1,1)}
-const VER='2.7';
+const VER='2.8';
 const mobUp=L=>L<2?2.1:L<3?3:L<4?3.4:L<6?3.25:L<13?2.6-(L-6)*.2:Math.max(1.1,1.35-(L-13)*.025); // the first worlds need more, the late ones are already heavy
 const crowdUp=L=>.72; // fewer aliens, the whole horde keeps its strength
 function build(L){ // a tight chain: gate, horde, obstacle, gate... e is the squad size a decent player has by then
@@ -262,9 +262,9 @@ function build(L){ // a tight chain: gate, horde, obstacle, gate... e is the squ
       a={op:'+',v:Math.round(3+e*.15*gf)};b={op:'+',v:-Math.round(3+e*.32),k:Math.max(1,Math.round(e*.057*gf))}}
     ev.push({d,t:'gate',l:s?a:b,r:s?b:a});
     e+=i===rounds-1||dr&&i===dr?e*.8:a.op==='p'?2:3+e*.25*gf;
-    const n0=Math.min(38,9+Math.round(i*2.2)+L),n=Math.min(22,Math.round(n0*crowdUp(L))),champ=champs.includes(i),hp=e*4*hard*mobUp(L)*(L<4?.85:L<7?.63:L<10?.52:.45)*TUNE.mob*(TUNE.r0+TUNE.r1*i/rounds)/n*(champ?.7:1),dd=d+2.6,shape=R()*3|0;
+    const n0=Math.min(38,9+Math.round(i*2.2)+L),n=Math.min(22,Math.round(n0*crowdUp(L))),champ=champs.includes(i),hp=e*4*hard*mobUp(L)*(L<3?.8:L<4?.54:L<5?.52:L<6?.4:L<7?.38:L<9?.36:.3)*TUNE.mob*(TUNE.r0+TUNE.r1*i/rounds)/n*(champ?.7:1),dd=d+2.6,shape=R()*3|0;
     for(let k=0;k<n;k++){const ty=pool[R()*pool.length|0],K=KIND[ty],q=k/n;
-      ev.push({d:dd+q*4.6+rnd(0,.25),t:'al',ty,hp:hp*K.hp,x:clamp(shape===0?rnd(-.85,.85):shape===1?Math.sin(q*9)*.75+rnd(-.12,.12):(k%2?1:-1)*rnd(.35,.85),-.88,.88),cost:Math.max(.5,e*K.cost*(.44+Math.min(.5,(L-1)*.05)))*Math.min(1,.45+i*.2)*n0/n,e})}
+      ev.push({d:dd+q*4.6+rnd(0,.25),t:'al',ty,hp:hp*K.hp,x:clamp(shape===0?rnd(-.85,.85):shape===1?Math.sin(q*9)*.75+rnd(-.12,.12):(k%2?1:-1)*rnd(.35,.85),-.88,.88),cost:Math.max(.5,e*K.cost*(.44+Math.min(.5,(L-1)*.05)))*Math.min(1,.45+i*.2)*Math.sqrt(n0/n),e})}
     if(L>3&&i>1&&i%2)ev.push({d:dd+3,t:'al',ty:9,hp:hp*KIND[9].hp*1.4,x:rnd(-.5,.5),cost:e*.05,e});
     if(i>0&&i%3===2&&!champ)ev.push({d:dd+1.4+R(),t:'crate',tnt:1,x:rnd(-.6,.6),hp:e*.9,cost:e*.15,e,rw:0,gun:-1});
     if(champ)ev.push({d:dd+6.4,t:'al',ty:2,big:1,hp:e*4*TUNE.champ*(1.5+Math.min(L,20)*.22),x:0,cost:e*.4,e});
@@ -290,9 +290,10 @@ function start(bonus){
 }
 const HARD=1.1; // one dial for the whole game: enemy and boss health, and what every hit costs
 // the late game: from level 5 enemies, hits and obstacles catch up with the real squad and its upgrades, fully by level 16 and a little more after that
-const TUNE={v:2.25,mob:1,sp:1.6,r0:.28,r1:2.1,champ:5,near:1.5,late:.6,pct:.42,ahead:.04,hp:.5,hit:2.4,boss:0,grow:.02,bite:.07,bw:[1.16,1.1,1.54,1.02,1.25,1.18,1.2],top:17,bh:[1,.8,1,1,1,.85,1]};
+const TUNE={ez:.1,v:2.25,mob:1,sp:1.6,r0:.28,r1:2.1,champ:5,near:1.5,late:.6,pct:.42,ahead:.04,hp:.5,hit:2.4,boss:0,grow:.02,bite:.07,bw:[1.16,1.1,1.54,1.02,1.25,1.18,1.2],top:17,bh:[1,.8,1,1,1,.85,1]};
 const heat=()=>clamp((G.L-2)/12,0,1)+Math.max(0,G.L-16)*.03,crowd=e=>clamp(G.n/e.e,.4,2.6+4*heat());
-const ahead=()=>1+TUNE.ahead*clamp((21-G.L)/9,0,1)*clamp((save.power+save.rate)/2-4-G.L*.475,0,9); // upgrades bought long before their level
+const ease=()=>!G.bonus&&failL===G.L?1-TUNE.ez*Math.min(4,fails):1; // after a loss on this level
+const ahead=()=>ease()*1+TUNE.ahead*clamp((21-G.L)/9,0,1)*clamp((save.power+save.rate)/2-4-G.L*.475,0,9); // upgrades bought long before their level
 const might=()=>(1+save.power*.12)*(1+save.rate*.08); // enemies answer part of the upgrades, never all of it
 const rad=n=>Math.min(.42,.06*Math.sqrt(n)),dps=()=>G.n*4*(1+save.power*.12)*(1+save.rate*.08);
 const burst=(x,z,c,n=8,h=.25,v=1)=>{for(let i=0;i<Math.ceil(n*.5)&&G.fx.length<70;i++)G.fx.push({x,z,h,vx:rnd(-.8,.8)*v,vh:rnd(.4,1.8)*v,c,t:.5,s:rnd(.02,.045)})};
@@ -381,7 +382,7 @@ function step(dt){
     else if(e.t==='crate'){const q=crowd(e),h=e.hp*q;G.cr.push({...e,z:ZM,hp:h,m:h,cost:e.cost*q*(1+TUNE.hit*heat())})}
     else if(e.t==='haz')G.haz.push({...e,z:ZM,cost:e.cost*Math.max(1,crowd(e))**Math.min(1,heat())*(1+TUNE.hit*heat())});
     else if(e.t==='saw')G.saws.push({...e,z:ZM,cd:0,cost:e.cost*Math.max(1,crowd(e))**Math.min(1,heat())*(1+TUNE.hit*heat())});
-    else{const n=e.e*.3+G.n*.7,hp=n*4*HARD*e.sec*TUNE.bw[G.w]*(1+Math.min(TUNE.top,G.L-1)*.085+Math.max(0,G.L-1-TUNE.top)*TUNE.grow)*(1+(.42+TUNE.boss*Math.min(1,heat()))*(might()-1)); // sized to the squad that arrives, so dodging decides the fight
+    else{const n=e.e*.3+G.n*.7,hp=n*4*HARD*ease()*e.sec*TUNE.bw[G.w]*(1+Math.min(TUNE.top,G.L-1)*.085+Math.max(0,G.L-1-TUNE.top)*TUNE.grow)*(1+(.42+TUNE.boss*Math.min(1,heat()))*(might()-1)); // sized to the squad that arrives, so dodging decides the fight
       G.boss={...e,z:ZM,hp,m:hp,cost:Math.max(2,n*TUNE.bh[G.w]*(.08+Math.min(TUNE.bite,G.L*.0055))),x:0,hit:0,cd:2.4};G.cine=2.3;G.bul=[];G.strike=[];sfx.bad()}}
   G.buf=Math.max(0,G.buf-dt);G.fire-=dt;if(G.fire<=0&&G.n>0&&play()&&G.cine<.3&&G.st?.k!=='bolt')fireGun();
   if(G.cine>0&&G.cine<1.15&&!G.roar){G.roar=1;G.shake=.45;sfx.roar(G.w);buzz(120);ring(G.boss.x,G.boss.z,2.4,'#fff1c4')}
