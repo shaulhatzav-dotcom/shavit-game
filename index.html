@@ -634,7 +634,7 @@ function draw(){
   if(G.buf>0&&mode==='play'){const x=W-46,y=H-52;g.strokeStyle='#0c2f38';g.lineWidth=9;g.beginPath();g.arc(x,y,31,0,TAU);g.stroke();g.strokeStyle=GUNC[G.gun];g.lineWidth=5;g.beginPath();g.arc(x,y,31,-TAU/4,-TAU/4+TAU*G.buf/10);g.stroke();const a=ART['c'+G.gun];if(a)g.drawImage(a.mips[1]||a.mips[0],x-20,y-21,40,42)}
   if(mode==='play'){const q=G.gates.find(q=>!q.used&&q.z>3.2&&(q.l.op==='p'||q.r.op==='p')); // perk names, large, while the gate is still far
     if(q)[[q.l,.26],[q.r,.74]].forEach(([p,x])=>{const t=p.op==='p'?PERKS[p.v]:'×'+p.v,px=Math.min(19,W*.043),ic=p.op==='p'?34:0;g.font=`900 ${px}px Rubik,Arial`;const w=g.measureText(t).width+24+ic;rr(g,W*x-w/2,98,w,44,14,'#8a3f06');rr(g,W*x-w/2+2,100,w-4,38,12,'#d9760f');if(ic)pic(PIC[p.v],W*x+w/2-24,119,36);word(t,W*x-ic/2,120,px,'#fff','#6b2c05')});
-    const k=G.gates.find(q=>!q.used&&q.z<9.5&&(q.l.k||q.r.k));if(k&&G.L<3&&G.boss===null)word('ירו בשער האדום עד שיהפוך לירוק!',W/2,H*.33,Math.min(20,W*.05),'#ffd23f');
+    const k=G.gates.find(q=>!q.used&&q.z<9.5&&(q.l.k||q.r.k));if(k&&G.L<3&&G.boss===null&&!G.banner)word('ירו בשער האדום עד שיהפוך לירוק!',W/2,H*.33,Math.min(20,W*.05),'#ffd23f');
     if(G.combo>4){g.globalAlpha=Math.min(1,G.ct*2);word('רצף '+G.combo,W/2,H*.93,Math.min(34,20+G.combo*.3),'#ffd23f');g.globalAlpha=1}}
   if(G.intro>1&&mode==='play'&&!G.bonus&&!G.gates.some(q=>q.l.op==='p')){g.globalAlpha=Math.min(1,G.intro);word(c.name,W/2,H*.4,Math.min(44,W*.105),'#fff');g.globalAlpha=1}
   if(mode==='over'){if(G.win&&!calm){g.globalAlpha=.38;pic('rays',W/2,H*.5,W*1.5,0,G.t*.4,1);g.globalAlpha=1}word(G.win?G.bonus?'איזה שלל!':'ניצחון!':'החבורה נפלה',W/2,H*.42,Math.min(56,W*.13),G.win?'#ffd23f':'#fff');
