@@ -245,9 +245,10 @@ const PERKD={pierce:'כל כדור עובר דרך כמה חייזרים',ice:'�
 // what a boss shot does to the squad besides the soldiers it takes: seconds, words, colour
 const HURTS={ice:[1.5,'קפאתם! זזים לאט','#dff6ff'],bolt:[.9,'התחשמלתם! אין ירי','#7df0ff'],ink:[1.8,'דיו על המסך!','#c9a6ff'],slime:[1,'נדבקתם! זזים לאט','#a6ff4a'],spit:[.6,'נדבקתם!','#ffe46b'],candy:[1,'דביק! זזים לאט','#ff9ad0'],fire:[1.3,'אתם בוערים!','#ffb14a'],bubble:[.5,'הבועה הדפה אתכם!','#bfefff']};
 function afflict(k,x,cost){const h=HURTS[k];if(!h||mode!=='play'||!G.n||G.t<(G.free||0))return;G.st={k,t:h[0],T:h[0],cost,cd:.6};G.free=G.t+h[0]+1.2;say(h[1],G.x,1.1,h[2]);if(k==='bubble')G.tx=clamp(G.tx+(G.x>=x?.5:-.5),-1,1)}
+const mobUp=L=>L<3?2.4:L<4?3.4:L<6?3.8:L<13?2.9-(L-6)*.25:Math.max(1.1,1.35-(L-13)*.025); // the first worlds need more, the late ones are already heavy
 const crowdUp=L=>Math.min(1.8,1.2+L*.075);
 function build(L){ // a tight chain: gate, horde, obstacle, gate... e is the squad size a decent player has by then
-  const ev=[];let e=1+save.squad,d=4;const short=6+Math.min(4,L>>1),rounds=Math.round(short*1.4),gf=1-Math.min(.4,(L-1)*.045),step=10.4*1.4*short/rounds;
+  const ev=[];let e=1+save.squad,d=4;const short=6+Math.min(4,L>>1),rounds=Math.round(short*(L<3?1.75:2.1)),gf=(1-Math.min(.4,(L-1)*.045))*.72,step=10.4,champs=L<3?[rounds>>1]:[Math.round(rounds*.36),Math.round(rounds*.7)];
   const hard=1.15+Math.min(L,18)*.42+Math.max(0,L-18)*.3,pool=[0,0,0,1];if(L>1)pool.push(2,3);if(L>2)pool.push(4,1);if(L>3)pool.push(5);if(L>1)pool.push(8);if(L>2)pool.push(7);if(L>4)pool.push(7,8);
   const traps=L>2?['saw','laser','press']:L>1?['saw','laser']:['saw'];let trap=R()*3|0;
   let gun=(L-1)%4,perks=Object.keys(PERKS).sort(()=>R()-.5),rough=R()<.5;
@@ -259,11 +260,12 @@ function build(L){ // a tight chain: gate, horde, obstacle, gate... e is the squ
       a={op:'+',v:Math.round(3+e*.15*gf)};b={op:'+',v:-Math.round(3+e*.32),k:Math.max(1,Math.round(e*.057*gf))}}
     ev.push({d,t:'gate',l:s?a:b,r:s?b:a});
     e+=i===rounds-1?e*.8:a.op==='p'?2:3+e*.25*gf;
-    const n0=Math.min(38,9+Math.round(i*2.2)+L),n=Math.round(n0*crowdUp(L)),hp=e*4*hard*(.55+i*short/rounds*.07)/n,dd=d+2.6,shape=R()*3|0;
+    const n0=Math.min(38,9+Math.round(i*2.2)+L),n=Math.round(n0*crowdUp(L)),champ=champs.includes(i),hp=e*4*hard*mobUp(L)*TUNE.mob*(TUNE.r0+TUNE.r1*i/rounds)/n*(champ?.7:1),dd=d+2.6,shape=R()*3|0;
     for(let k=0;k<n;k++){const ty=pool[R()*pool.length|0],K=KIND[ty],q=k/n;
-      ev.push({d:dd+q*3.9+rnd(0,.25),t:'al',ty,hp:hp*K.hp,x:clamp(shape===0?rnd(-.85,.85):shape===1?Math.sin(q*9)*.75+rnd(-.12,.12):(k%2?1:-1)*rnd(.35,.85),-.88,.88),cost:Math.max(.5,e*K.cost*(.44+Math.min(.5,(L-1)*.05)))*n0/n,e})}
+      ev.push({d:dd+q*3.9+rnd(0,.25),t:'al',ty,hp:hp*K.hp,x:clamp(shape===0?rnd(-.85,.85):shape===1?Math.sin(q*9)*.75+rnd(-.12,.12):(k%2?1:-1)*rnd(.35,.85),-.88,.88),cost:Math.max(.5,e*K.cost*(.44+Math.min(.5,(L-1)*.05)))*Math.min(1,.45+i*.2)*n0/n,e})}
     if(L>3&&i>1&&i%2)ev.push({d:dd+3,t:'al',ty:9,hp:hp*KIND[9].hp*1.4,x:rnd(-.5,.5),cost:e*.05,e});
     if(i>0&&R()<.6)ev.push({d:dd+1.4+R(),t:'crate',tnt:1,x:rnd(-.6,.6),hp:e*.9,cost:e*.15,e,rw:0,gun:-1});
+    if(champ)ev.push({d:dd+4.3,t:'al',ty:2,big:1,hp:e*4*TUNE.champ*(1.5+Math.min(L,20)*.22),x:0,cost:e*.4,e});
     if(i===2)ev.push({d:dd+1.5,t:'al',ty:6,hp:hp*3,x:0,cost:0,e});
     if(i<rounds-1){const od=d+7;
       if((i%2===0)!==rough&&(i>0||L>1)){const tr=traps[trap++%traps.length],m=L>2&&i>2?2:1;if(tr!=='saw')ev.push({d:od+.6,t:'haz',k:tr,cost:e*.22,e,sd:R()<.5?1:-1,gap:[-.62,0,.62][R()*3|0]});else for(let k=0;k<m;k++)ev.push({d:od+k*1.6,t:'saw',cost:e*.16,e,ph:R()*6,w:(R()<.5?-1:1)*(1.5+Math.min(1,L*.07))})}
@@ -282,12 +284,12 @@ function start(bonus){
   const L=bonus===true?save.level:Math.min(sel||save.level,save.level),n=bonus===true?20+save.squad:1+save.squad+3*card('recruit');
   G={L,w:(L-1)%NW,bonus:bonus===true,ev:bonus===true?buildBonus():build(L),i:0,dist:0,n,peak:n,x:0,tx:0,fire:0,buf:0,gun:-1,bul:[],al:[],gates:[],cr:[],fx:[],txt:[],shots:[],pud:[],walls:[],strike:[],run:[],gold:[],haz:[],zones:[],ex:[],mz:0,shown:n,pop:0,aura:0,saws:[],corp:[],pk:{},drone:0,combo:0,ct:0,shield:card('guard'),hero:hero(),hcd:1,cine:0,boss:null,t:0,shake:0,coins:0,sup:.35,end:0,total:0,intro:2.4,flash:0};
   if(G.bonus)G.banner={s:'שלב בונוס!',t:2};
-  G.total=G.ev[G.ev.length-1].d;mode='play';px=null;$('ov').hidden=true;$('pau').hidden=$('sup').hidden=false;hud();
+  if(!G.bonus&&failL===L&&fails>2){const k=Math.min(5,fails-2)*3;G.n+=k;G.peak=G.shown=G.n;G.shield+=2;G.banner={s:'תגבורת! +'+k+' לוחמים',d:'ומגן לשתי פגיעות',t:2.6}}G.total=G.ev[G.ev.length-1].d;mode='play';px=null;$('ov').hidden=true;$('pau').hidden=$('sup').hidden=false;hud();
 }
 const HARD=1.1; // one dial for the whole game: enemy and boss health, and what every hit costs
 // the late game: from level 5 enemies, hits and obstacles catch up with the real squad and its upgrades, fully by level 16 and a little more after that
-const TUNE={hp:.5,hit:2.4,boss:0,grow:.02,bite:.07,bw:[1.16,1.1,1.54,1.02,1.25,1.18,1.2],top:17,bh:[1,.8,1,1,1,.85,1]};
-const heat=()=>clamp((G.L-4)/12,0,1)+Math.max(0,G.L-16)*.03,crowd=e=>clamp(G.n/e.e,.4,2.6+4*heat());
+const TUNE={mob:1,sp:2,r0:.28,r1:2.1,champ:5,hp:.5,hit:2.4,boss:0,grow:.02,bite:.07,bw:[1.16,1.1,1.54,1.02,1.25,1.18,1.2],top:17,bh:[1,.8,1,1,1,.85,1]};
+const heat=()=>clamp((G.L-2)/12,0,1)+Math.max(0,G.L-16)*.03,crowd=e=>clamp(G.n/e.e,.4,2.6+4*heat());
 const might=()=>(1+save.power*.12)*(1+save.rate*.08); // enemies answer part of the upgrades, never all of it
 const rad=n=>Math.min(.42,.06*Math.sqrt(n)),dps=()=>G.n*4*(1+save.power*.12)*(1+save.rate*.08);
 const burst=(x,z,c,n=8,h=.25,v=1)=>{for(let i=0;i<n&&G.fx.length<200;i++)G.fx.push({x,z,h,vx:rnd(-.8,.8)*v,vh:rnd(.4,1.8)*v,c,t:.5,s:rnd(.02,.045)})};
@@ -310,8 +312,9 @@ function hurt(a,dm){
   if(a.dead||mode!=='play'||a.safe>G.t)return;a.hp-=dm;a.hit=.07;if(a.hp>0)return;
   a.dead=1;const K=KIND[a.ty],c=a.ty===6?G.bonus?3+(G.L>>1):K.coins+G.L*2:a.sm?0:R()*crowdUp(G.L)>1?0:a.ty===2||a.ty===5||a.ty>6?2:R()<.55?1:0;G.coins+=c;G.sup=Math.min(1,G.sup+.014/crowdUp(G.L)*(1+.4*card('storm')));burst(a.x,a.z,K.c,6);if(a.ty===8&&!a.sm){for(const d of[-1,1]){const b=mk(8,clamp(a.x+d*.13,-.9,.9),a.z+.1,a.m*.3,a.cost*.4);b.sm=1;b.r=.11;b.safe=G.t+.12;b.gate=a.gate;b.vx=d;G.al.push(b)}beep(300,760,.12,'sine',.07)}else toss('a'+a.ty+(a.ty>6?'_0':''),a.x,a.z,K.h*(a.sm?.6:1));
   if(!furyHit)G.combo++;G.ct=1.5;beep(260+Math.min(G.combo,40)*22,120,.1,'square',.045);
-  if(!furyHit&&G.combo%40===0){const p=G.combo/5|0;G.coins+=p;G.sup=Math.min(1,G.sup+.12);say('רצף '+G.combo+'! +'+p,0,1.5,'#ffd23f');sfx.good();if(card('fury')){const t=G.al.filter(o=>!o.dead&&o.z<9);for(let i=0;i<card('fury');i++){const o=t[R()*t.length|0]||G.boss;if(o)G.strike.push({x:o.x,z:o.z,t:.15+i*.12,fury:1})}}}
+  if(!furyHit&&G.combo%40===0){const p=Math.min(6+(G.L>>1),G.combo/20|0);G.coins+=p;G.sup=Math.min(1,G.sup+.12);say('רצף '+G.combo+'! +'+p,0,1.5,'#ffd23f');sfx.good();if(card('fury')){const t=G.al.filter(o=>!o.dead&&o.z<9);for(let i=0;i<card('fury');i++){const o=t[R()*t.length|0]||G.boss;if(o)G.strike.push({x:o.x,z:o.z,t:.15+i*.12,fury:1})}}}
   if(a.bk)boom(a.x,a.z,.42,a.m*1.2);
+  if(a.big){const w=15+G.L*3;G.coins+=w;G.sup=Math.min(1,G.sup+.25);G.shake=.4;blast(a.x,a.z,1);say('הבוס נפל! +'+w,a.x,a.z,'#ffd23f');sfx.boom();sfx.good()}
   if(a.ty===6){say('+'+c+(G.bonus?'':' מטבעות'),a.x,a.z,'#ffd23f');burst(a.x,a.z,'#ffd23f',22,.3,1.4);sfx.good()}
   if(a.ty===3)boom(a.x,a.z,.42,a.m*2.2);
 }
@@ -364,12 +367,12 @@ function step(dt){
   for(const s of dots){s.z-=v*dt;if(s.z<-1.4)s.z+=18}
   G.tx=clamp(G.tx,-1+rr_*.8,1-rr_*.8);const st=G.st;if(st){st.t-=dt;if(st.k==='fire'&&(st.cd-=dt)<=0&&play()){st.cd=.6;lose(st.cost*.14)}if(st.t<=0)G.st=null}
   G.x+=(G.tx-G.x)*Math.min(1,dt*(st&&(st.k==='ice'||st.k==='slime'||st.k==='candy'||st.k==='spit')?2.6:16));
-  while(G.i<G.ev.length&&G.ev[G.i].d<=G.dist+2){if(G.ev[G.i].t==='boss'&&(G.gates.length||G.saws.length||G.cr.length||G.haz.length||G.al.some(a=>a.ty===6)))break;const e=G.ev[G.i++];
+  while(G.i<G.ev.length&&G.ev[G.i].d<=G.dist+2){if(G.ev[G.i].t==='boss'&&(G.gates.length||G.saws.length||G.cr.length||G.haz.length||G.al.some(a=>a.ty===6||a.big)))break;const e=G.ev[G.i++];
     if(e.t==='gate')G.gates.push({z:ZM,l:{...e.l,up:0},r:{...e.r,up:0}});
     else if(e.t==='gold')G.gold.push({x:e.x,z:ZM});
     else if(e.t==='end'){if(mode==='play')finish(true)}
     else if(G.bonus)G.al.push(mk(6,0,ZM,G.n*1.5,0));
-    else if(e.t==='al'){const q=crowd(e);const a=mk(e.ty,e.x,ZM,e.hp*Math.max(.6,q)*1.1*HARD*(1+(.5+TUNE.hp*Math.min(1,heat()))*(might()-1)),e.cost*q*(1+TUNE.hit*heat()));a.gate=G.gates[G.gates.length-1];G.al.push(a)}
+    else if(e.t==='al'){const q=crowd(e);const a=mk(e.ty,e.x,ZM,e.hp*Math.max(.6,q)*1.1*HARD*(1+(.5+TUNE.hp*Math.min(1,heat()))*(might()-1)),e.cost*q*(1+TUNE.hit*heat()));if(e.big){a.big=1;a.r=.36;a.cd=1;G.banner={s:'בוס ביניים!',t:1.6};sfx.snort()}else a.gate=G.gates[G.gates.length-1];G.al.push(a)}
     else if(e.t==='crate'){const q=crowd(e),h=e.hp*q;G.cr.push({...e,z:ZM,hp:h,m:h,cost:e.cost*q*(1+TUNE.hit*heat())})}
     else if(e.t==='haz')G.haz.push({...e,z:ZM,cost:e.cost*Math.max(1,crowd(e))**Math.min(1,heat())*(1+TUNE.hit*heat())});
     else if(e.t==='saw')G.saws.push({...e,z:ZM,cd:0,cost:e.cost*Math.max(1,crowd(e))**Math.min(1,heat())*(1+TUNE.hit*heat())});
@@ -413,7 +416,10 @@ function step(dt){
   for(const u of G.run){if((u.d-=dt)>0)continue;u.t+=dt;if(u.t>=u.T){u.dead=1;G.shown+=u.w;G.pop=.12;if(u.i%2===0)beep(480+u.i*28,520+u.i*30,.05,'triangle',.05)}}
   if(!G.run.some(u=>!u.dead))G.shown=G.n;else G.shown=Math.min(G.shown,G.n);
   if(G.pk.drone&&play()&&G.cine<.3&&(G.dcd-=dt)<=0){G.dcd=.42/G.pk.drone;const t=G.al.filter(a=>!a.dead&&a.z>.2&&a.z<8).sort((a,b)=>a.z-b.z)[0]||(G.boss&&!G.boss.dead&&G.boss);if(t){G.zap={x:t.x,z:t.z,t:.12,i:G.zi=((G.zi|0)+1)%G.pk.drone};beep(1300,500,.05,'triangle',.02);burst(t.x,t.z,'#9ff3ff',4,.3,.8);if(t===G.boss)hurtBoss(dps()*.12);else hurt(t,dps()*.22)}}if(G.zap)G.zap.t-=dt;G.hitS=Math.max(0,(G.hitS||0)-dt);{const k=dt*7;G.dx=(G.dx??G.x)+(G.x-(G.dx??G.x))*Math.min(1,k)}
-  for(const a of G.al){if(a.dead)continue;const K=KIND[a.ty];a.hit-=dt;if(G.pk.blast&&a.bk===undefined&&a.z<9.6)a.bk=a.ty!==3&&a.ty!==6&&!a.sm&&R()<.22*G.pk.blast;if(a.ice>0){a.ice-=dt;if(!(a.st>0)&&!(a.gate&&!a.gate.used))a.z+=(K.sp*.85+v*(G.pk.ice>1?.5:.38))*dt}
+  for(const a of G.al){if(a.dead)continue;const K=KIND[a.ty];a.hit-=dt;if(G.pk.blast&&a.bk===undefined&&a.z<9.6)a.bk=!a.big&&a.ty!==3&&a.ty!==6&&!a.sm&&R()<.22*G.pk.blast;if(a.ice>0){a.ice-=dt;if(!(a.st>0)&&!a.big&&!(a.gate&&!a.gate.used))a.z+=(K.sp*.85+v*(G.pk.ice>1?.5:.38))*dt}
+    if(a.big){a.life=(a.life||0)+dt;const run=a.life>8;a.z-=(a.z>5.2?v:run?3.4:.12)*dt;if(!run)a.x=Math.sin(G.t*1.1+a.ph)*.6;else a.x+=clamp(G.x-a.x,-1,1)*.9*dt;
+      if(!run&&a.z<6&&(a.cd-=dt)<=0&&play()){a.cd=1.9;const o=G.L>5?[0,G.x>0?-.55:.55]:[0];o.forEach((d,i)=>G.shots.push({x0:a.x,x:clamp(G.x+d,-.85,.85),z0:a.z,t:0,T:1.25+i*.25,cost:a.cost*.3,r:.2,kind:'spit'}))}
+      if(play()&&((a.x-G.x)/(rr_+a.r))**2+(a.z/(rr_*2+.2))**2<1){a.dead=1;boom(a.x,a.z,.4,0);lose(a.cost*(.4+.6*a.hp/a.m))}if(a.z<-1.6)a.dead=1;continue}
     if(a.ty===6&&G.bonus){a.z-=v*.62*dt;a.x=Math.sin(G.t*1.7+a.ph)*.75;if(a.z<-1.5)a.dead=1;continue}
     if(a.ty===6){a.z-=(a.z>4.5?v:v*.25)*dt;a.x=Math.sin(G.t*2.2+a.ph)*.75;a.life=(a.life||0)+dt;if(a.life>9)a.z+=6*dt;if(a.z>12)a.dead=1;continue}
     if(a.ty===7&&!(a.gate&&!a.gate.used)){ // the bull stands, aims, then runs down one lane
@@ -422,7 +428,7 @@ function step(dt){
       if(a.st===2){a.z-=5.2*dt;a.x=a.lane}}
     if(a.ty===9){if((a.cd-=dt)<=0&&a.z<9){a.cd=2.1;let k=0;for(const o of G.al)if(o!==a&&!o.dead&&o.ty!==6&&o.hp<o.m&&Math.hypot(o.x-a.x,(o.z-a.z)*.5)<.9){o.hp=Math.min(o.m,o.hp+o.m*.45);o.heal=.5;k++}if(k){ring(a.x,a.z,.9,'#8dff9a');beep(500,900,.2,'sine',.05)}}}
     if(a.heal>0)a.heal-=dt;if(a.vx){a.x=clamp(a.x+a.vx*dt,-.9,.9);a.vx*=1-4*dt}
-    if(!(a.st>0))a.z-=(v+K.sp)*dt;
+    if(!(a.st>0))a.z-=(v+K.sp*TUNE.sp)*dt;
     if(a.ty===1)a.x=clamp(a.x+Math.cos(G.t*3+a.ph)*.6*dt,-.9,.9);
     if(a.ty===4&&a.z<7.5&&a.z>1.8&&(a.cd-=dt)<=0&&play()){a.cd=2.8;G.shots.push({x0:a.x,x:clamp(G.x,-.85,.85),z0:a.z,t:0,T:1.3,cost:a.cost*.7,r:.17,kind:'spit'})}
     if(a.gate&&!a.gate.used)a.z=Math.max(a.z,a.gate.z+.35);
@@ -444,7 +450,8 @@ function step(dt){
   const ok=o=>!o.dead;for(const k of['bul','al','cr','fx','txt','shots','pud','walls','strike','saws','corp','run','gold','ex','haz','zones'])G[k]=G[k].filter(ok);G.gates=G.gates.filter(q=>q.z>-1.5);
   if(mode==='over'){G.end-=dt;if(G.end<=0)menu()}
 }
-function finish(win){mode='over';G.win=win;G.end=win?2:1.6;G.combo=0;G.strike=[];G.earned=Math.round(G.coins*(1+.25*card('greed')));
+let fails=0,failL=0; // three losses in a row on one level bring reinforcements, until it is won
+function finish(win){if(!G.bonus){if(win||failL!==G.L)fails=0;if(!win){failL=G.L;fails++}}mode='over';G.win=win;G.end=win?2:1.6;G.combo=0;G.strike=[];G.earned=Math.round(G.coins*(1+.25*card('greed')));
   if(win&&G.bonus)save.bonus=0;
   else if(win){const q=G.n/Math.max(1,G.peak),st=q>=.85?3:q>=.55?2:1,old=save.stars[G.L]|0;G.stars=st; // stars: how much of the biggest squad is still standing
     if(st>old){save.stars[G.L]=st;G.earned+=(st-old)*(4+G.L*2)}
@@ -535,12 +542,12 @@ function draw(){
       else{put('crate',c.x,c.z,.56*k);if(c.hit>0&&G.t%.18<.05){g.globalAlpha=.5;rr(g,x-.28*s,y-.55*s,.56*s,.54*s,.06*s,'#fff');g.globalAlpha=1}}
       if(!c.tnt)word(String(Math.max(1,Math.ceil(c.hp/4))),x,y-.25*s,.17*s,'#fff');if(c.rw)word('+'+c.rw,x,y-.66*s,.17*s,'#8ff0e4')}]);
     for(const a of G.al)items.push([a.z,()=>{const K=KIND[a.ty],hop=Math.abs(Math.sin(G.t*7+a.ph)),lift=a.ty===1?.14+Math.sin(G.t*4+a.ph)*.04:hop*[.09,0,.02,.06,.01,.02,.08,.02,.07,.1][a.ty],hit=a.hit>0;
-      shade(a.x,a.z,a.r);put(a.sm?'mini':a.ty===7&&a.st?'a7_'+(a.st===1?2:G.t*12&1?2:1):a.ty===9?'a9_'+(a.cd>1.6&&a.z<9?2:[0,1,3,1][Math.floor(G.t*6+a.ph)&3]):pose('a'+a.ty,G.t*STEP[a.ty]*(a.ice>0?.12:1)+a.ph*2),a.x,a.z,K.h*(hit?1.3:1.2)*(a.sm?.6:1),lift,{hit,sq:a.ty===4||a.ty===8?1+hop*.08:1,rot:a.st===1?.09*Math.sin(G.t*50):[.06,.08,.05,.1,0,.04,.1,.04,.05,.03][a.ty]*Math.sin(G.t*7+a.ph)});
-      if(a.ice>0||a.bk){const s=S(a.z)*half,hh=K.h*(a.sm?.6:1)*s,X=PX(a.x,a.z),Y=PY(a.z)-lift*s;
+      shade(a.x,a.z,a.r);put(a.sm?'mini':a.ty===7&&a.st?'a7_'+(a.st===1?2:G.t*12&1?2:1):a.ty===9?'a9_'+(a.cd>1.6&&a.z<9?2:[0,1,3,1][Math.floor(G.t*6+a.ph)&3]):pose('a'+a.ty,G.t*STEP[a.ty]*(a.ice>0?.12:1)+a.ph*2),a.x,a.z,K.h*(hit?1.3:1.2)*(a.sm?.6:a.big?2.3:1),lift,{hit,sq:a.ty===4||a.ty===8?1+hop*.08:1,rot:a.st===1?.09*Math.sin(G.t*50):[.06,.08,.05,.1,0,.04,.1,.04,.05,.03][a.ty]*Math.sin(G.t*7+a.ph)});
+      if(a.ice>0||a.bk){const s=S(a.z)*half,hh=K.h*(a.sm?.6:a.big?2.3:1)*s,X=PX(a.x,a.z),Y=PY(a.z)-lift*s;
         if(a.ice>0){const w=hh*1.02;g.globalAlpha=.42*Math.min(1,a.ice*3);rr(g,X-w/2,Y-hh*1.12,w,hh*1.16,hh*.16,'#8fdcff');g.globalAlpha=Math.min(1,a.ice*3);g.strokeStyle='#f2fcff';g.lineWidth=Math.max(1.5,hh*.045);g.beginPath();g.roundRect(X-w/2,Y-hh*1.12,w,hh*1.16,hh*.16);g.moveTo(X-w*.3,Y-hh*.98);g.lineTo(X-w*.3,Y-hh*.62);g.stroke();g.globalAlpha=1}
         if(a.bk){const q=hh*(.52+.07*Math.sin(G.t*11+a.ph));el(g,X,Y-hh*1.32,q*.62,q*.62,'#ff3a1a');el(g,X,Y-hh*1.32,q*.52,q*.52,'#ffd23f');pic('i_blast',X,Y-hh*1.32,q)}}
       if(a.heal>0){const s=S(a.z)*half;g.globalAlpha=Math.min(1,a.heal*3);pic('heal',PX(a.x,a.z),PY(a.z)-(K.h+.25-a.heal*.3)*s,.24*s);g.globalAlpha=1}
-      if(a.hp<a.m&&[2,5,6,7,9].includes(a.ty))bar(PX(a.x,a.z),PY(a.z)-(K.h+.16)*S(a.z)*half,.4*S(a.z)*half,a.hp/a.m)}]);
+      if(a.hp<a.m&&[2,5,6,7,9].includes(a.ty))bar(PX(a.x,a.z),PY(a.z)-(K.h*(a.big?2.5:1)+.16)*S(a.z)*half,(a.big?.9:.4)*S(a.z)*half,a.hp/a.m,a.big?10:6,a.big?'#ff8a5c':undefined)}]);
     for(const c of G.gold)items.push([c.z,()=>{const s=S(c.z)*half,x=PX(c.x,c.z),y=PY(c.z)-.16*s,k=Math.abs(Math.cos(G.t*4+c.x*5))*.8+.2;shade(c.x,c.z,.09);pic('coin',x,y,.25*s*k,.25*s)}]);
     if(G.hero&&G.n>0){const z=heroZ();items.push([z,()=>{shade(G.x,z,.14);put(pose('h_'+G.hero,G.t*12),G.x,z,.54,Math.abs(Math.sin(G.t*11))*.03);
       if(G.flame>0)for(let i=0;i<13;i++){const k=((G.t*3+i/13)%1),f=z+.25+k*3.3,q=S(f)*half,r=(.05+k*.17)*q;g.globalAlpha=(1-k)*.8;el(g,PX(G.x+.09+Math.sin(i*9+G.t*8)*k*.2,f),PY(f)-(.24+Math.sin(i*5)*.05)*q,r,r,k<.3?'#fff1b0':k<.65?'#ffb14a':'#ff5a1f')}g.globalAlpha=1}])}
@@ -636,7 +643,7 @@ function draw(){
     if(q)[[q.l,.26],[q.r,.74]].forEach(([p,x])=>{const t=p.op==='p'?PERKS[p.v]:'×'+p.v,px=Math.min(19,W*.043),ic=p.op==='p'?34:0;g.font=`900 ${px}px Rubik,Arial`;const w=g.measureText(t).width+24+ic;rr(g,W*x-w/2,98,w,44,14,'#8a3f06');rr(g,W*x-w/2+2,100,w-4,38,12,'#d9760f');if(ic)pic(PIC[p.v],W*x+w/2-24,119,36);word(t,W*x-ic/2,120,px,'#fff','#6b2c05')});
     const k=G.gates.find(q=>!q.used&&q.z<9.5&&(q.l.k||q.r.k));if(k&&G.L<3&&G.boss===null&&!G.banner)word('ירו בשער האדום עד שיהפוך לירוק!',W/2,H*.33,Math.min(20,W*.05),'#ffd23f');
     if(G.combo>4){g.globalAlpha=Math.min(1,G.ct*2);word('רצף '+G.combo,W/2,H*.93,Math.min(34,20+G.combo*.3),'#ffd23f');g.globalAlpha=1}}
-  if(G.intro>1&&mode==='play'&&!G.bonus&&!G.gates.some(q=>q.l.op==='p')){g.globalAlpha=Math.min(1,G.intro);word(c.name,W/2,H*.4,Math.min(44,W*.105),'#fff');g.globalAlpha=1}
+  if(G.intro>1&&mode==='play'&&!G.bonus&&!G.banner&&!G.gates.some(q=>q.l.op==='p')){g.globalAlpha=Math.min(1,G.intro);word(c.name,W/2,H*.4,Math.min(44,W*.105),'#fff');g.globalAlpha=1}
   if(mode==='over'){if(G.win&&!calm){g.globalAlpha=.38;pic('rays',W/2,H*.5,W*1.5,0,G.t*.4,1);g.globalAlpha=1}word(G.win?G.bonus?'איזה שלל!':'ניצחון!':'החבורה נפלה',W/2,H*.42,Math.min(56,W*.13),G.win?'#ffd23f':'#fff');
     if(G.stars)for(let i=0;i<3;i++){const k=clamp((1.75-G.end)*5-i*1.2,0,1),on=i<G.stars;if(k>0){pic(on?'star':'star0',W/2+(1-i)*W*.24,H*.53-(i===1?H*.015:0),Math.min(104,W*.25)*(1.7-.7*k),0,on?(1-k)*2:0);if(k===1&&on&&!(G.ding>i)){G.ding=i+1;sfx.star(i)}}}}
 }
