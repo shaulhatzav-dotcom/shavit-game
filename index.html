@@ -63,6 +63,8 @@ button:disabled{background:#6f8f90;box-shadow:0 5px 0 #4d6b6d;color:#173a3f;curs
 .pick{grid-column:1/-1;display:flex;align-items:center;gap:8px}.pick span{flex:1;background:#0c2f38f0;border-radius:12px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700}.pick em{font-style:normal;color:var(--sun);letter-spacing:2px}.pick button{min-height:44px;min-width:52px;padding:4px 8px;font-size:15px}
 #load{width:min(80%,280px);height:14px;border-radius:7px;background:#0c2f38;margin:auto;padding:3px}#load i{display:block;height:100%;width:0;border-radius:4px;background:var(--sun)}
 @media(max-height:480px){#ov{padding-top:60px}#ov h1{font-size:34px}#ov p{margin-top:4px;max-width:none}#shop{width:min(100%,760px);grid-template-columns:repeat(4,minmax(0,1fr));padding-top:8px}#go{min-height:48px}}
+.guide .row{grid-column:1/-1;display:flex;align-items:center;gap:12px;text-align:start}.guide .row img{width:44px;height:44px;object-fit:contain;flex:none}.guide .row span{font-size:15px;line-height:1.25;color:#c4e6e1}.guide .row b{display:block;font-size:17px;color:var(--sun)}
+#shop.guide p{margin:0;font-size:15px;font-weight:500}#shop .wide#got{min-height:56px;font-size:21px;font-weight:900}
 </style>
 </head>
 <body>
@@ -77,7 +79,7 @@ const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
 const R=Math.random,rnd=(a,b)=>a+R()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),TAU=Math.PI*2;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const KEY='shavit-save'; // keep this key and these fields: players' progress lives here
-let save={level:1,coins:0,squad:0,power:0,rate:0,armor:0,mute:false,cards:{},stars:{},hero:'',bonus:0,pick:0};
+let save={level:1,coins:0,squad:0,power:0,rate:0,armor:0,mute:false,cards:{},stars:{},hero:'',bonus:0,pick:0,seen:0};
 const load=o=>{if(o&&typeof o==='object')for(const k in save)if(typeof o[k]===typeof save[k]&&o[k]!==null)save[k]=typeof o[k]==='object'?{...o[k]}:o[k];
   if(o&&o.level>1&&o.cards===undefined)save.pick=Math.min(3,o.level-1)}; // players from before the cards get up to three picks
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
@@ -241,11 +243,12 @@ const flock=Array.from({length:5},(_,i)=>({x:R(),y:rnd(.25,.7),v:rnd(.012,.03),i
 
 const PERKS={ // picked up in gold gates, last until the level ends
  rate:'קצב אש +35%',pierce:'כדור חודר',ice:'כדורי קרח',blast:'חייזרים נפיצים',drone:'רחפן יורה',shield:'מגן ל-3 פגיעות'};
-const PERKD={pierce:'כל כדור עובר דרך כמה חייזרים',ice:'חייזרים קופאים, מתקרבים לאט ונשברים מהר',blast:'ירו במסומנים: הם מתפוצצים על כולם'};
+const GUIDE=[['c0','ירי מהיר','יורים כמעט פי שניים מהר'],['c1','רובה פיזור','הכדורים מתפזרים לצדדים'],['c2','לייזר','עובר דרך כל החייזרים שבדרך'],['c3','טילים','מתפוצצים על כל מי שקרוב'],
+ ['i_pierce','כדור חודר','כל כדור פוגע בכמה חייזרים'],['i_ice','כדורי קרח','חייזרים קופאים, מאטים ונשברים מהר'],['i_blast','חייזרים נפיצים','ירו במסומנים והם יתפוצצו על כולם']]; // shown once, on the first screen
 // what a boss shot does to the squad besides the soldiers it takes: seconds, words, colour
-const HURTS={ice:[1.5,'קפאתם! זזים לאט','#dff6ff'],bolt:[.9,'התחשמלתם! אין ירי','#7df0ff'],ink:[1.8,'דיו על המסך!','#c9a6ff'],slime:[1,'נדבקתם! זזים לאט','#a6ff4a'],spit:[.6,'נדבקתם!','#ffe46b'],candy:[1,'דביק! זזים לאט','#ff9ad0'],fire:[1.3,'אתם בוערים!','#ffb14a'],bubble:[.5,'הבועה הדפה אתכם!','#bfefff']};
+const HURTS={ice:[1.5,'קפאתם!','#dff6ff'],bolt:[.9,'התחשמלתם!','#7df0ff'],ink:[1.8,'דיו על המסך!','#c9a6ff'],slime:[1,'נדבקתם!','#a6ff4a'],spit:[.6,'נדבקתם!','#ffe46b'],candy:[1,'נדבקתם!','#ff9ad0'],fire:[1.3,'אתם בוערים!','#ffb14a'],bubble:[.5,'הבועה הדפה אתכם!','#bfefff']};
 function afflict(k,x,cost){const h=HURTS[k];if(!h||mode!=='play'||!G.n||G.t<(G.free||0))return;G.st={k,t:h[0],T:h[0],cost,cd:.6};G.free=G.t+h[0]+1.2;say(h[1],G.x,1.1,h[2]);if(k==='bubble')G.tx=clamp(G.tx+(G.x>=x?.5:-.5),-1,1)}
-const VER='2.2';
+const VER='2.3';
 const mobUp=L=>L<2?2.1:L<3?3:L<4?3.4:L<6?3.8:L<13?2.9-(L-6)*.25:Math.max(1.1,1.35-(L-13)*.025); // the first worlds need more, the late ones are already heavy
 const crowdUp=L=>Math.min(1.8,1.2+L*.075);
 function build(L){ // a tight chain: gate, horde, obstacle, gate... e is the squad size a decent player has by then
@@ -399,7 +402,7 @@ function step(dt){
   for(const q of G.gates){q.z-=v*dt;for(const p of[q.l,q.r]){p.pop=Math.max(0,(p.pop||0)-dt);p.turn=Math.max(0,(p.turn||0)-dt)}
     if(!q.used&&q.z<=rr_*1.2&&play()){q.used=1;q.ut=G.t;q.side=G.x<0?-1:1;const p=G.x<0?q.l:q.r,o=G.n,bad=p.op==='+'&&p.v<0;
       shatter(q.side,q.z,p.op==='p'?['#ffd23f','#fff1b0','#ff9a2a']:bad?['#ff5a45','#ffb09a','#8f1420']:['#25d6c8','#c9fff6','#fff']);G.shake=Math.max(G.shake,.1);sfx.gate();
-      if(p.op==='p'){G.pk[p.v]=(G.pk[p.v]||0)+1;if(p.v==='drone')G.dcd=0;if(p.v==='shield')G.shield+=3;G.banner={s:PERKS[p.v],d:PERKD[p.v],t:PERKD[p.v]?2.6:1.6};G.aura=1.4;sfx.good();ring(G.x,0,1.2,'#ffd23f');burst(G.x,0,'#ffd23f',18);continue}
+      if(p.op==='p'){G.pk[p.v]=(G.pk[p.v]||0)+1;if(p.v==='drone')G.dcd=0;if(p.v==='shield')G.shield+=3;G.banner={s:PERKS[p.v],t:1.6};G.aura=1.4;sfx.good();ring(G.x,0,1.2,'#ffd23f');burst(G.x,0,'#ffd23f',18);continue}
       G.n=clamp(Math.round(p.op==='x'?G.n*p.v:G.n+p.v),1,999);const df=G.n-o;
       if(df<0){say('−'+-df,G.x,0,'#ff8a70');for(let i=Math.min(12,-df);i--;)toss(sold(i),G.x+rnd(-.25,.25),rnd(0,.5),.3);sfx.bad();G.shake=.25;G.flash=.25}
       else if(df>0){say(p.op==='x'?'×'+p.v+'!':'+'+df,G.x,0,p.op==='x'?'#ffd23f':'#8ff0e4');gain(df,q.side*.5,q.z,p.op==='x');sfx.good();ring(G.x,0,p.op==='x'?1.4:.8,p.op==='x'?'#ffd23f':'#8ff0e4');if(df>=o)buzz(30)}}}
@@ -670,6 +673,7 @@ function shop(){
     if(!free.length){save.coins+=save.pick*100;save.pick=0;store();hud()}
     else{offer=offer.filter(k=>free.includes(k));if(!offer.length)offer=free.sort(()=>R()-.5).slice(0,3);
       $('shop').innerHTML='<h2>'+(save.pick>1?`בוחרים כוח קבוע (נשארו ${save.pick})`:'בוחרים כוח קבוע')+'</h2>'+'<div class="deal">'+offer.map((k,i)=>{const[n,d,m]=CARDS[k],h=card(k);return `<button id="c-${k}" class="card ${SUIT[k]}" style="--r:${[4,0,-4][i]}deg;--y:${[5,-3,5][i]}px;--w:${i*.13}s" aria-label="${n}: ${d}${m>1?`, יש ${h} מתוך ${m}`:''}"><div class="art"><img src="img/i_${k}.webp" alt=""></div><b>${n}</b><span>${d}</span><i>${Array.from({length:m},(_,q)=>`<u class="${q<h?'on':''}"></u>`).join('')}</i></button>`}).join('')+'</div>';return}}
+  if(!save.seen){$('msg').textContent='';$('shop').className='sheet guide';$('shop').innerHTML='<h2>סוגי היריות</h2><p>4 הראשונות מחכות בארגזים, 3 האחרונות בשערי הזהב.</p>'+GUIDE.map(([k,n,d])=>`<div class="row"><img src="img/${k}.webp" alt=""><span><b>${n}</b>${d}</span></div>`).join('')+'<p>והבוס יורה עליכם: קרח ודביקים מאטים אתכם, ברק עוצר לכם את הירי.</p><button id="got" class="wide">הבנתי</button>';return}
   $('shop').className=coding?'sheet':'';if(coding){$('shop').innerHTML='<h2>קוד שמירה</h2>'+(fresh()?'':'<p>מעתיקים את הקוד, ומדביקים אותו במשחק בטלפון או בקישור אחר.</p><textarea id="mine" readonly dir="ltr" rows="3" aria-label="הקוד שלכם">'+saveCode()+'</textarea><button id="copy" class="wide">העתקת הקוד</button>')+
     '<p>יש לכם קוד ממקום אחר? הדביקו אותו כאן.'+(fresh()?'':' הוא יחליף את ההתקדמות שכאן.')+'</p><textarea id="other" dir="ltr" rows="3" aria-label="קוד ממקום אחר"></textarea><button id="use" class="alt">טעינת הקוד</button><button id="back" class="alt">חזרה</button><p id="note" role="status"></p>';return}
   const L=Math.min(sel||save.level,save.level),h=hero();
@@ -703,6 +707,7 @@ $('shop').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='prev'||b.id==='next'){sel=clamp((sel||save.level)+(b.id==='next'?1:-1),1,save.level);if(sel===save.level)sel=0;shop();return}
   if(b.id.startsWith('c-')){const k=b.id.slice(2);save.cards[k]=card(k)+1;save.pick--;offer=[];store();sfx.good();title();if(!save.pick)$('msg').textContent='הכוח החדש שלכם: '+CARDS[k][0]+'.';hud();shop();return}
   if(b.id.startsWith('h-')){save.hero=b.id.slice(2);store();sfx.pop();shop();return}
+  if(b.id==='got'){save.seen=1;store();title();shop();$('ov').scrollTop=0;return}
   if(b.id==='code'||b.id==='back'){coding=b.id==='code';title();if(coding)$('msg').textContent='';shop();$('ov').scrollTop=0;return}
   if(b.id==='copy'){const t=$('mine'),ok=()=>{b.textContent='הקוד הועתק!'},hand=()=>{t.focus();t.select();let d=false;try{d=document.execCommand('copy')}catch(x){}d?ok():$('note').textContent='לא הצלחתי להעתיק. סמנו את הקוד והעתיקו אותו ידנית.'};navigator.clipboard?navigator.clipboard.writeText(t.value).then(ok,hand):hand();return}
   if(b.id==='use'){const o=readCode($('other').value);if(!o){$('note').textContent='הקוד לא תקין. בדקו שהעתקתם את כולו.';sfx.bad();return}Object.assign(save,o);coding=false;sel=0;offer=[];store();sfx.good();title();menu();$('msg').textContent='ההתקדמות נטענה. ממשיכים משלב '+save.level+'!';return}
