@@ -245,10 +245,11 @@ const PERKD={pierce:'כל כדור עובר דרך כמה חייזרים',ice:'�
 // what a boss shot does to the squad besides the soldiers it takes: seconds, words, colour
 const HURTS={ice:[1.5,'קפאתם! זזים לאט','#dff6ff'],bolt:[.9,'התחשמלתם! אין ירי','#7df0ff'],ink:[1.8,'דיו על המסך!','#c9a6ff'],slime:[1,'נדבקתם! זזים לאט','#a6ff4a'],spit:[.6,'נדבקתם!','#ffe46b'],candy:[1,'דביק! זזים לאט','#ff9ad0'],fire:[1.3,'אתם בוערים!','#ffb14a'],bubble:[.5,'הבועה הדפה אתכם!','#bfefff']};
 function afflict(k,x,cost){const h=HURTS[k];if(!h||mode!=='play'||!G.n||G.t<(G.free||0))return;G.st={k,t:h[0],T:h[0],cost,cd:.6};G.free=G.t+h[0]+1.2;say(h[1],G.x,1.1,h[2]);if(k==='bubble')G.tx=clamp(G.tx+(G.x>=x?.5:-.5),-1,1)}
-const mobUp=L=>L<3?2.4:L<4?3.4:L<6?3.8:L<13?2.9-(L-6)*.25:Math.max(1.1,1.35-(L-13)*.025); // the first worlds need more, the late ones are already heavy
+const VER='2.1';
+const mobUp=L=>L<2?2.1:L<3?3:L<4?3.4:L<6?3.8:L<13?2.9-(L-6)*.25:Math.max(1.1,1.35-(L-13)*.025); // the first worlds need more, the late ones are already heavy
 const crowdUp=L=>Math.min(1.8,1.2+L*.075);
 function build(L){ // a tight chain: gate, horde, obstacle, gate... e is the squad size a decent player has by then
-  const ev=[];let e=1+save.squad,d=4;const short=6+Math.min(4,L>>1),rounds=Math.round(short*(L<3?1.75:2.1)),gf=(1-Math.min(.4,(L-1)*.045))*.72,step=10.4,champs=L<3?[rounds>>1]:[Math.round(rounds*.36),Math.round(rounds*.7)];
+  const ev=[];let e=1+save.squad,d=4;const short=6+Math.min(4,L>>1),rounds=Math.round(short*2.1),gf=(1-Math.min(.4,(L-1)*.045))*.72,step=10.4,champs=L<3?[rounds>>1]:[Math.round(rounds*.36),Math.round(rounds*.7)];
   const hard=1.15+Math.min(L,18)*.42+Math.max(0,L-18)*.3,pool=[0,0,0,1];if(L>1)pool.push(2,3);if(L>2)pool.push(4,1);if(L>3)pool.push(5);if(L>1)pool.push(8);if(L>2)pool.push(7);if(L>4)pool.push(7,8);
   const traps=L>2?['saw','laser','press']:L>1?['saw','laser']:['saw'];let trap=R()*3|0;
   let gun=(L-1)%4,perks=Object.keys(PERKS).sort(()=>R()-.5),rough=R()<.5;
@@ -288,8 +289,9 @@ function start(bonus){
 }
 const HARD=1.1; // one dial for the whole game: enemy and boss health, and what every hit costs
 // the late game: from level 5 enemies, hits and obstacles catch up with the real squad and its upgrades, fully by level 16 and a little more after that
-const TUNE={mob:1,sp:2,r0:.28,r1:2.1,champ:5,hp:.5,hit:2.4,boss:0,grow:.02,bite:.07,bw:[1.16,1.1,1.54,1.02,1.25,1.18,1.2],top:17,bh:[1,.8,1,1,1,.85,1]};
+const TUNE={mob:1,sp:2,r0:.28,r1:2.1,champ:5,ahead:.1,hp:.5,hit:2.4,boss:0,grow:.02,bite:.07,bw:[1.16,1.1,1.54,1.02,1.25,1.18,1.2],top:17,bh:[1,.8,1,1,1,.85,1]};
 const heat=()=>clamp((G.L-2)/12,0,1)+Math.max(0,G.L-16)*.03,crowd=e=>clamp(G.n/e.e,.4,2.6+4*heat());
+const ahead=()=>1+TUNE.ahead*clamp((21-G.L)/9,0,1)*clamp((save.power+save.rate)/2-4-G.L*.475,0,9); // upgrades bought long before their level
 const might=()=>(1+save.power*.12)*(1+save.rate*.08); // enemies answer part of the upgrades, never all of it
 const rad=n=>Math.min(.42,.06*Math.sqrt(n)),dps=()=>G.n*4*(1+save.power*.12)*(1+save.rate*.08);
 const burst=(x,z,c,n=8,h=.25,v=1)=>{for(let i=0;i<n&&G.fx.length<200;i++)G.fx.push({x,z,h,vx:rnd(-.8,.8)*v,vh:rnd(.4,1.8)*v,c,t:.5,s:rnd(.02,.045)})};
@@ -372,7 +374,7 @@ function step(dt){
     else if(e.t==='gold')G.gold.push({x:e.x,z:ZM});
     else if(e.t==='end'){if(mode==='play')finish(true)}
     else if(G.bonus)G.al.push(mk(6,0,ZM,G.n*1.5,0));
-    else if(e.t==='al'){const q=crowd(e);const a=mk(e.ty,e.x,ZM,e.hp*Math.max(.6,q)*1.1*HARD*(1+(.5+TUNE.hp*Math.min(1,heat()))*(might()-1)),e.cost*q*(1+TUNE.hit*heat()));if(e.big){a.big=1;a.r=.36;a.cd=1;G.banner={s:'בוס ביניים!',t:1.6};sfx.snort()}else a.gate=G.gates[G.gates.length-1];G.al.push(a)}
+    else if(e.t==='al'){const q=crowd(e);const a=mk(e.ty,e.x,ZM,e.hp*Math.max(.6,q)*1.1*HARD*ahead()*(1+(.5+TUNE.hp*Math.min(1,heat()))*(might()-1)),e.cost*q*(1+TUNE.hit*heat()));if(e.big){a.big=1;a.r=.36;a.cd=1;G.banner={s:'בוס ביניים!',t:1.6};sfx.snort()}else a.gate=G.gates[G.gates.length-1];G.al.push(a)}
     else if(e.t==='crate'){const q=crowd(e),h=e.hp*q;G.cr.push({...e,z:ZM,hp:h,m:h,cost:e.cost*q*(1+TUNE.hit*heat())})}
     else if(e.t==='haz')G.haz.push({...e,z:ZM,cost:e.cost*Math.max(1,crowd(e))**Math.min(1,heat())*(1+TUNE.hit*heat())});
     else if(e.t==='saw')G.saws.push({...e,z:ZM,cd:0,cost:e.cost*Math.max(1,crowd(e))**Math.min(1,heat())*(1+TUNE.hit*heat())});
@@ -669,11 +671,17 @@ function shop(){
   $('shop').innerHTML=(h?`<div class="heroes">${Object.entries(HEROES).map(([k,o])=>{const open=save.level>=o.lv;return `<button id="h-${k}" ${open?'':'disabled'} aria-pressed="${k===h}"><img src="img/h_${k}_1.webp" alt="">${open?'':'<img class="lock" src="img/i_lock.webp" alt="">'}<b>${o.name}</b>${open?'':`<span>בשלב ${o.lv}</span>`}</button>`}).join('')}</div><p class="hd">${HEROES[h].name}: ${HEROES[h].d}</p>`:'')+upg()
     +(save.level>1&&!save.bonus?`<div class="pick"><button id="prev" ${L<=1?'disabled':''} aria-label="שלב קודם">▶</button><span>שלב ${L} <em aria-label="${save.stars[L]|0} כוכבים">${starText(save.stars[L]|0)}</em></span><button id="next" ${L>=save.level?'disabled':''} aria-label="שלב הבא">◀</button></div>`:'')
     +`<button id="go">${save.bonus?'לשלב הבונוס!':'משחקים את שלב '+L}</button>`
-    +(!fresh()?asking?'<p>למחוק את השלב, המטבעות, השדרוגים והכוחות?</p><button id="wipe" class="alt bad">כן, למחוק</button><button id="keep" class="alt">ביטול</button>':'<button id="code" class="link half">קוד שמירה</button><button id="ask" class="link half">להתחיל מהתחלה</button>':'<button id="code" class="link">יש לי קוד שמירה</button>');
+    +(!fresh()?asking?'<p>למחוק את השלב, המטבעות, השדרוגים והכוחות?</p><button id="wipe" class="alt bad">כן, למחוק</button><button id="keep" class="alt">ביטול</button>':'<button id="code" class="link half">קוד שמירה</button><button id="ask" class="link half">להתחיל מהתחלה</button>':'<button id="code" class="link">יש לי קוד שמירה</button>')
+    +`<p style="flex-basis:100%;grid-column:1/-1;margin:0;font-size:13px;opacity:.75;text-align:center">גרסה ${VER}</p>`;
 }
 let asking=false;
 let coding=false;
 const fresh=()=>save.level===1&&!save.coins&&!save.squad&&!save.power&&!save.rate&&!save.armor;
+// the browser may keep an old copy: on the public address look for a newer version, only while in the menu
+let looked=0;
+function freshen(){if(!/^(shaulhatzav\.co\.il|localhost)$/.test(location.hostname)||mode!=='menu'||Date.now()-looked<60000)return;looked=Date.now();
+  fetch(location.pathname+'?t='+looked,{cache:'no-store'}).then(q=>q.ok?q.text():'').then(t=>{const m=/const VER='([\d.]+)'/.exec(t);if(m&&m[1]!==VER&&mode==='menu'&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+m[1])}).catch(()=>{})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)freshen()});
 const title=()=>{$('h').textContent='חבורת שביט';$('msg').textContent='גוררים אצבע והחבורה יורה לבד. ירו בשערים אדומים כדי להפוך אותם לירוקים, והתחמקו מהמסורים.'};
 function menu(){
   if(G&&mode==='over'){const w=G.win,L=G.L;$('h').textContent=G.bonus?'איזה שלל!':w?'השלב הושלם':'עוד ניסיון';
@@ -720,7 +728,7 @@ function frame(t){
 }
 window.gameTest={TUNE,get G(){return G},get mode(){return mode},save,start,step,menu,strike,draw,song:async(w,lv,sec=16)=>{const o=ac,k=[out,fxb,mub,hiss];const c=new OfflineAudioContext(1,44100*sec,44100);audio(c);const sp=60/(SONG[w].bpm*[.86,1,1.17][lv])/4;for(let i=0;i*sp<sec-1;i++)note(w,lv,i,i*sp,sp);const b=await c.startRendering();ac=o;[out,fxb,mub,hiss]=k;return b},sfx};
 const hot=window.claude&&window.claude.hot;
-const boot=async d=>{if(d&&d.save)load(d.save);size();hud();await loadArt();$('load').remove();menu();requestAnimationFrame(frame)};
+const boot=async d=>{if(d&&d.save)load(d.save);size();hud();await loadArt();$('load').remove();menu();freshen();requestAnimationFrame(frame)};
 if(hot&&hot.snapshot)hot.snapshot(()=>({save}));
 if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data);
 }
